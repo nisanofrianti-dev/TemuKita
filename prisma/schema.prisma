@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ReportType {
+  LOST
+  FOUND
+}
+
+enum ItemStatus {
+  OPEN
+  MATCHED
+  CLAIMED
+  RETURNED
+  ARCHIVED
+}
+
+enum MatchClassification {
+  SANGAT_COCOK
+  COCOK
+  KEMUNGKINAN_COCOK
+  TIDAK_DIREKOMENDASIKAN
+}
+
+enum MatchStatus {
+  PENDING
+  CONFIRMED
+  DISMISSED
+}
+
+enum ClaimStatus {
+  MENUNGGU
+  DIPROSES
+  DISETUJUI
+  DITOLAK
+  SELESAI
+}
+
+enum NotificationType {
+  MATCH
+  MESSAGE
+  CLAIM_REQUEST
+  CLAIM_UPDATE
+  STATUS_CHANGE
+}
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  passwordHash      String
+  nimNip            String    @unique
+  faculty           String
+  studyProgram      String
+  role              UserRole  @default(USER)
+  avatarUrl         String?
+  phone             String?
+  resetToken        String?
+  resetTokenExpires DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  itemReports       ItemReport[]
+  sentMessages      Message[]
+  conversationsOne  Conversation[] @relation("ParticipantOne")
+  conversationsTwo  Conversation[] @relation("ParticipantTwo")
+  claimsSubmitted   Claim[]        @relation("Claimant")
+  claimsReceived    Claim[]        @relation("ItemOwner")
+  notifications     Notification[]
+
+  @@index([email])
+  @@index([nimNip])
+}
+
+model ItemReport {
+  id             String     @id @default(uuid())
+  type           ReportType
+  title          String
+  category       String
+  color          String
+  location       String
+  campusArea     String
+  dateOccurred   DateTime
+  description    String
+  imageUrl       String?
+  contactInfo    String?
+  additionalInfo String?
+
+  status         ItemStatus @default(OPEN)
+  isModerated    Boolean    @default(true)
+  userId         String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lostMatches    Match[]        @relation("LostItemMatches")
+  foundMatches   Match[]        @relation("FoundItemMatches")
+  claims         Claim[]
+  conversations  Conversation[]
+
+  @@index([type, status])
+  @@index([category])
+  @@index([campusArea])
+  @@index([userId])
+}
+
+model Match {
+  id               String              @id @default(uuid())
+  lostItemId       String
+  foundItemId      String
+  score            Float
+  categoryScore    Float
+  locationScore    Float
+  colorScore       Float
+  descriptionScore Float
+  classification   MatchClassification
+  reasons          String[]
+
+  status           MatchStatus         @default(PENDING)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  lostItem  ItemReport @relation("LostItemMatches", fields: [lostItemId], references: [id], onDelete: Cascade)
+  foundItem ItemReport @relation("FoundItemMatches", fields: [foundItemId], references: [id], onDelete: Cascade)
+  claims    Claim[]
+
+  @@unique([lostItemId, foundItemId])
+  @@index([score])
+  @@index([lostItemId])
+  @@index([foundItemId])
+}
+
+model Conversation {
+  id               String   @id @default(uuid())
+  participantOneId String
+  participantTwoId String
+  itemReportId     String?
+  lastMessageAt    DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  participantOne User        @relation("ParticipantOne", fields: [participantOneId], references: [id], onDelete: Cascade)
+  participantTwo User        @relation("ParticipantTwo", fields: [participantTwoId], references: [id], onDelete: Cascade)
+  itemReport     ItemReport? @relation(fields: [itemReportId], references: [id], onDelete: SetNull)
+  messages       Message[]
+
+  @@unique([participantOneId, participantTwoId, itemReportId])
+  @@index([participantOneId])
+  @@index([participantTwoId])
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  conversationId String
+  senderId       String
+  content        String
+
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Claim {
+  id               String      @id @default(uuid())
+  itemReportId     String
+  claimantId       String
+  ownerId          String
+  matchId          String?
+  proofDescription String
+
+  verificationNote String?
+
+  status           ClaimStatus @default(MENUNGGU)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  itemReport ItemReport @relation(fields: [itemReportId], references: [id], onDelete: Cascade)
+  claimant   User       @relation("Claimant", fields: [claimantId], references: [id], onDelete: Cascade)
+  owner      User       @relation("ItemOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  match      Match?     @relation(fields: [matchId], references: [id], onDelete: SetNull)
+
+  @@index([itemReportId])
+  @@index([claimantId])
+  @@index([ownerId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
