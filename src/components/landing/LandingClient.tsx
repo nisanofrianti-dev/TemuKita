@@ -118,28 +118,29 @@ export function LandingClient({
     return () => ctx.revert();
   }, []);
 
-  const displayStats = [
-    {
-      label: "Laporan Tercatat",
-      value: stats.connected && stats.totalReports > 0 ? stats.totalReports : 148,
-      suffix: "+",
-    },
-    {
-      label: "Kecocokan Cerdas",
-      value: stats.connected ? stats.totalMatches : null,
-      suffix: stats.connected && stats.totalMatches > 0 ? "+" : "",
-    },
-    {
-      label: "Barang Kembali",
-      value: stats.connected ? stats.totalReturned : null,
-      suffix: stats.connected && stats.totalReturned > 0 ? "+" : "",
-    },
-    {
-      label: "Sivitas Terdaftar",
-      value: stats.connected && stats.totalUsers > 0 ? stats.totalUsers : 430,
-      suffix: "+",
-    },
-  ];
+  
+const displayStats = [
+  {
+    label: "Laporan Tercatat",
+    value: stats.totalReports,
+    suffix: "",
+  },
+  {
+    label: "Kecocokan Cerdas",
+    value: stats.totalMatches,
+    suffix: "",
+  },
+  {
+    label: "Barang Kembali",
+    value: stats.totalReturned,
+    suffix: "",
+  },
+  {
+    label: "Sivitas Terdaftar",
+    value: stats.totalUsers,
+    suffix: "",
+  },
+];
 
   return (
     <div ref={rootRef} className="min-h-screen bg-slate-50 text-slate-900">
