@@ -69,14 +69,15 @@ export function LandingClient({
 
       // Workflow steps stagger reveal
       gsap.from(".workflow-card", {
-        y: 36,
-        opacity: 0,
+        y: 24,
         duration: 0.7,
         stagger: 0.12,
         ease: "power2.out",
+        clearProps: "transform",
         scrollTrigger: {
           trigger: ".workflow-section",
           start: "top 80%",
+          once: true,
         },
       });
 
@@ -102,17 +103,18 @@ export function LandingClient({
       });
 
       // Smart matching feature cards
-      gsap.from(".matching-pill", {
-        scale: 0.92,
-        opacity: 0,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: "back.out(1.4)",
-        scrollTrigger: {
-          trigger: ".matching-section",
-          start: "top 78%",
-        },
-      });
+          gsap.from(".matching-pill", {
+      scale: 0.96,
+      duration: 0.6,
+      stagger: 0.1,
+      ease: "back.out(1.4)",
+      clearProps: "transform",
+      scrollTrigger: {
+        trigger: ".matching-section",
+        start: "top 78%",
+        once: true,
+      },
+    });
     }, rootRef);
 
     return () => ctx.revert();
